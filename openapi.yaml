@@ -1,0 +1,309 @@
+openapi: 3.0.3
+info:
+  title: Recipe API
+  version: 1.0.0
+  description: RESTful API for managing cooking recipes with CRUD and search filters.
+
+servers:
+  - url: http://localhost:8080
+    description: Local server
+
+tags:
+  - name: Recipes
+    description: Recipe management endpoints
+
+paths:
+  /api/recipes:
+    post:
+      tags:
+        - Recipes
+      summary: Create a new recipe
+      operationId: createRecipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeRequest'
+            example:
+              title: Vegetable Stir Fry
+              description: Healthy mixed vegetables
+              servings: 3
+              vegetarian: true
+              ingredients:
+                - name: Broccoli
+                  quantity: 1 cup
+                - name: Garlic
+                  quantity: 3 cloves
+              instructions:
+                - Chop the vegetables.
+                - Stir fry the garlic.
+                - Add vegetables and cook.
+      responses:
+        '201':
+          description: Recipe created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeResponse'
+        '400':
+          description: Invalid request
+
+    get:
+      tags:
+        - Recipes
+      summary: Get all recipes
+      operationId: getAllRecipes
+      responses:
+        '200':
+          description: List of recipes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecipeResponse'
+
+  /api/recipes/{id}:
+    get:
+      tags:
+        - Recipes
+      summary: Get a recipe by ID
+      operationId: getRecipeById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Recipe ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Recipe found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeResponse'
+        '404':
+          description: Recipe not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+        - Recipes
+      summary: Update a recipe by ID
+      operationId: updateRecipe
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Recipe ID
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeRequest'
+      responses:
+        '200':
+          description: Recipe updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Recipe not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+        - Recipes
+      summary: Delete a recipe by ID
+      operationId: deleteRecipe
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Recipe ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Recipe deleted successfully
+        '404':
+          description: Recipe not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/recipes/search:
+    get:
+      tags:
+        - Recipes
+      summary: Search recipes with optional filters
+      operationId: searchRecipes
+      parameters:
+        - name: vegetarian
+          in: query
+          required: false
+          description: Filter by vegetarian recipes
+          schema:
+            type: boolean
+
+        - name: servings
+          in: query
+          required: false
+          description: Filter by number of servings
+          schema:
+            type: integer
+            minimum: 1
+
+        - name: includeIngredients
+          in: query
+          required: false
+          description: Include recipes containing these ingredients
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+
+        - name: excludeIngredients
+          in: query
+          required: false
+          description: Exclude recipes containing these ingredients
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+
+        - name: instruction
+          in: query
+          required: false
+          description: Search by instruction content
+          schema:
+            type: string
+
+      responses:
+        '200':
+          description: Filtered list of recipes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecipeResponse'
+
+components:
+  schemas:
+    IngredientRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          example: Broccoli
+        quantity:
+          type: string
+          example: 1 cup
+
+    RecipeRequest:
+      type: object
+      required:
+        - title
+        - servings
+        - vegetarian
+        - ingredients
+        - instructions
+      properties:
+        title:
+          type: string
+          example: Vegetable Stir Fry
+        description:
+          type: string
+          example: Healthy mixed vegetables
+        servings:
+          type: integer
+          example: 3
+        vegetarian:
+          type: boolean
+          example: true
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngredientRequest'
+        instructions:
+          type: array
+          items:
+            type: string
+          example:
+            - Chop the vegetables.
+            - Stir fry the garlic.
+            - Add vegetables and cook.
+
+    RecipeResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        title:
+          type: string
+          example: Vegetable Stir Fry
+        description:
+          type: string
+          example: Healthy mixed vegetables
+        servings:
+          type: integer
+          example: 3
+        vegetarian:
+          type: boolean
+          example: true
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngredientRequest'
+        instructions:
+          type: array
+          items:
+            type: string
+          example:
+            - Chop the vegetables.
+            - Stir fry the garlic.
+            - Add vegetables and cook.
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: 2026-03-22T10:15:30
+        status:
+          type: integer
+          example: 404
+        error:
+          type: string
+          example: Not Found
+        message:
+          type: string
+          example: Recipe not found with id
